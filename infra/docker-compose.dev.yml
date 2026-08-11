@@ -1,0 +1,91 @@
+name: gerocargo-dev
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?define MSSQL_SA_PASSWORD en .env}
+      MSSQL_PID: Developer
+      MSSQL_AGENT_ENABLED: "true"
+    ports: ["1433:1433"]
+    volumes:
+      - sql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports: ["6379:6379"]
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 5
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-gerocargo}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?define S3_SECRET_KEY en .env}
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [minio-data:/data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      retries: 5
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio: { condition: service_healthy }
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 $${S3_ACCESS_KEY} $${S3_SECRET_KEY} &&
+      mc mb --ignore-existing local/gerocargo-media &&
+      mc anonymous set none local/gerocargo-media &&
+      echo 'Bucket listo'
+      "
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-gerocargo}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+
+  api:
+    build:
+      context: ../backend
+      target: runtime
+    env_file: [../backend/.env]
+    environment:
+      NODE_ENV: development
+      REDIS_HOST: redis
+      S3_ENDPOINT: http://minio:9000
+    depends_on:
+      sqlserver: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    ports: ["3000:3000"]
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ../backend
+      target: runtime
+    command: ["node", "dist/worker/main.js"]
+    env_file: [../backend/.env]
+    environment:
+      REDIS_HOST: redis
+      S3_ENDPOINT: http://minio:9000
+    depends_on:
+      api: { condition: service_started }
+    restart: unless-stopped
+
+volumes:
+  sql-data:
+  redis-data:
+  minio-data:

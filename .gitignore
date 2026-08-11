@@ -1,0 +1,58 @@
+# Secretos: nunca deben entrar al repositorio
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.pem
+*.key
+secrets/
+infra/backup/secrets/
+
+# Dependencias y compilados
+node_modules/
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# Prisma generado
+backend/prisma/generated/
+backend/src/generated/
+
+# Flutter
+mobile/*/.dart_tool/
+mobile/*/build/
+mobile/*/.flutter-plugins*
+mobile/*/ios/Pods/
+mobile/*/android/.gradle/
+mobile/*/android/local.properties
+*.jks
+*.keystore
+!debug.keystore
+
+# Respaldos y volcados de base
+*.bak
+*.dif
+*.trn
+*.mdf
+*.ldf
+backups/
+
+# Entorno local
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
+coverage/
+.cache/
+tmp/
+
+# Archivos generados por el sistema
+uploads/
+storage/
+
+# Carpeta puente: archivos que Claude no puede borrar en Windows
+_to_delete/

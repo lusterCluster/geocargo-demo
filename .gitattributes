@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.sql text eol=lf
+*.ps1 text eol=crlf
+*.sh text eol=lf
+*.png binary
+*.xlsx binary
+*.p12 binary

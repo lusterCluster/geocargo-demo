@@ -1,0 +1,98 @@
+name: Verificación
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: Verificacion_CI_2026!
+          MSSQL_PID: Developer
+        ports: ["1433:1433"]
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P Verificacion_CI_2026! -C -Q 'SELECT 1'"
+          --health-interval 10s --health-timeout 5s --health-retries 20
+
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 10s --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar dependencias
+        working-directory: backend
+        run: npm ci
+
+      - name: Aplicar migraciones
+        env:
+          SQL_PASSWORD: Verificacion_CI_2026!
+          SQL_SERVER: localhost,1433
+        run: bash infra/scripts/apply-migrations.sh
+
+      - name: Generar cliente de datos
+        working-directory: backend
+        env:
+          DATABASE_URL: "sqlserver://localhost:1433;database=gerocargo;user=sa;password=Verificacion_CI_2026!;encrypt=true;trustServerCertificate=true"
+        run: npx prisma db pull && npx prisma generate
+
+      - name: Verificar tipos
+        working-directory: backend
+        run: npm run typecheck
+
+      - name: Pruebas unitarias
+        working-directory: backend
+        run: npm test
+
+      # Barrera de despliegue: una sola fila cruzada entre agencias detiene todo
+      - name: Prueba de aislamiento entre agencias
+        working-directory: backend
+        env:
+          DATABASE_URL: "sqlserver://localhost:1433;database=gerocargo;user=sa;password=Verificacion_CI_2026!;encrypt=true;trustServerCertificate=true"
+          JWT_SECRET: secreto-de-verificacion-continua-con-longitud-suficiente-2026
+          CORS_ORIGINS: http://localhost:5173
+          REDIS_HOST: localhost
+          S3_BUCKET: ci
+          S3_ACCESS_KEY: ci
+          S3_SECRET_KEY: ci
+        run: npm run test:isolation
+
+      - name: Validar integridad de la base
+        run: |
+          /opt/mssql-tools18/bin/sqlcmd -S localhost,1433 -U sa -P 'Verificacion_CI_2026!' -C \
+            -d gerocargo -Q "EXEC dbo.sp_validate_database @fail_on_error = 1"
+
+  seguridad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Auditoría de dependencias
+        working-directory: backend
+        run: npm audit --audit-level=high
+
+      - name: Buscar secretos filtrados
+        run: |
+          if grep -rEn "(BEGIN (RSA |EC )?PRIVATE KEY|sk-[A-Za-z0-9]{20,}|xox[baprs]-)" \
+             --include="*.ts" --include="*.dart" --include="*.sql" --include="*.yml" . ; then
+            echo "::error::Se encontraron posibles secretos en el código"
+            exit 1
+          fi

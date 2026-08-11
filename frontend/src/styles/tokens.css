@@ -1,0 +1,166 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+:root {
+  --ink: #0e1116;
+  --graphite: #1c222b;
+  --slate: #4a5563;
+  --mute: #7b8593;
+  --paper: #f3f2ee;
+  --card: #ffffff;
+  --rule: #dad8d1;
+
+  --hangar: #12324f;
+  --hangar-soft: #e3ebf2;
+  --stamp: #c3352b;
+  --stamp-soft: #f8e6e4;
+  --manifest: #2f6f4e;
+  --manifest-soft: #e2efe8;
+  --kraft: #b8863b;
+  --kraft-soft: #f7eeda;
+
+  --brand-primary: var(--hangar);
+  --brand-sidebar: var(--graphite);
+  --brand-header: var(--ink);
+
+  --font-display: 'Archivo', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-data: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  --step-0: 0.875rem;
+  --step-1: 1rem;
+  --step-2: 1.25rem;
+  --step-3: 1.75rem;
+  --step-4: 2.5rem;
+  --step-5: clamp(3rem, 6vw, 4.5rem);
+
+  --radius: 4px;
+  --radius-lg: 8px;
+  --shadow-card: 0 1px 2px rgb(14 17 22 / 0.06), 0 8px 24px -12px rgb(14 17 22 / 0.18);
+  --tap: 44px;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-1);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.08;
+  margin: 0;
+}
+
+.eyebrow {
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.data { font-family: var(--font-data); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+:focus-visible {
+  outline: 2px solid var(--hangar);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Firma visual: cabecera de guia aerea con linea de perforacion */
+.waybill {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.waybill__header {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.875rem 1.25rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.waybill__code {
+  font-family: var(--font-data);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: #b9c2cd;
+}
+
+.waybill__perforation {
+  height: 0;
+  border-top: 2px dashed var(--rule);
+  margin: 0;
+  position: relative;
+}
+
+.waybill__perforation::before,
+.waybill__perforation::after {
+  content: '';
+  position: absolute;
+  top: -9px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+
+.waybill__perforation::before { left: -9px; }
+.waybill__perforation::after { right: -9px; }
+
+.waybill__body { padding: 1.25rem; }
+
+/* Sello de estado: se lee de lejos, a diferencia de una pastilla de color */
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.5rem;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  transform: rotate(-1.2deg);
+  white-space: nowrap;
+}
+
+.stamp--neutral  { color: var(--slate);    background: #eef0ee; }
+.stamp--progress { color: var(--hangar);   background: var(--hangar-soft); }
+.stamp--done     { color: var(--manifest); background: var(--manifest-soft); }
+.stamp--warn     { color: var(--kraft);    background: var(--kraft-soft); }
+.stamp--alert    { color: var(--stamp);    background: var(--stamp-soft); }
+
+.rule-label {
+  border-left: 3px solid var(--kraft);
+  padding-left: 0.625rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  .stamp { transform: none; }
+}
